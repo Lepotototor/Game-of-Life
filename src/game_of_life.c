@@ -1,11 +1,8 @@
-#define _XOPEN_SOURCE 500
-
 #include "game_of_life.h"
 
 #include <err.h>
 #include <malloc.h>
 #include <stddef.h>
-#include <unistd.h>
 
 #include "matrix.h"
 
@@ -33,11 +30,17 @@ static enum type update_cell(struct matrix *mat, char *new_m, int i, int j)
     }
 
     if (type == alive && (nb_alive == 2 || nb_alive == 3))
+    {
         return alive;
+    }
     else if (type == dead && nb_alive == 3)
+    {
         return alive;
+    }
     else
+    {
         return dead;
+    }
 }
 
 static void update_mat(struct matrix *mat)
@@ -57,7 +60,9 @@ static void update_mat(struct matrix *mat)
 
             // update only if alive, neigbor dead check in update
             if (type == alive)
+            {
                 new_m[i * mat->w + j] = update_cell(mat, new_m, i, j);
+            }
         }
     }
 
@@ -79,6 +84,4 @@ void game(int randomize, int interactive)
 
     matrix_print(mat);
     update_mat(mat);
-
-    usleep(200000);
 }

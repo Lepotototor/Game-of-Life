@@ -1,31 +1,43 @@
 #include "matrix.h"
 
 #include <malloc.h>
-#include <ncurses.h>
 #include <stdlib.h>
 #include <sys/ioctl.h>
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 
+#define GET_COLOR(C) C == dead ? C_BLACK : C_YELLOW
+
 int x = 0;
 int y = 0;
 
 void init_size(struct matrix *mat)
 {
-    int new_w = COLS / 2;
-    int new_h = LINES - 1;
+    struct winsize window;
+    if (ioctl(1, TIOCGWINSZ, &window) == -1)
+    {
+        fprintf(stderr, "Can't get window size\n");
+        return;
+    }
+
+    int new_w = window.ws_col;
+    int new_h = window.ws_row * 2;
 
     if (new_w == mat->w && new_h == mat->h)
         return;
     else
+    {
         matrix_translate(mat, new_w, new_h);
+    }
 }
 
 void matrix_translate(struct matrix *mat, int new_w, int new_h)
 {
     if (mat == NULL)
+    {
         return;
+    }
     else if (mat->m == NULL)
     {
         mat->w = new_w;
@@ -37,11 +49,10 @@ void matrix_translate(struct matrix *mat, int new_w, int new_h)
     if (new_m == NULL)
         return;
 
-    for (int i = 0; i < new_h && i < mat->h; i++)
+    for (int i = 0; i < new_h && i < mat->h; i += 2)
     {
         for (int j = 0; j < new_w && j < mat->w; j++)
         {
-            printf("i: %i, j: %i\n", i, j);
             new_m[i * new_w + j] = mat->m[i * mat->w + j];
         }
     }
@@ -72,11 +83,18 @@ struct matrix *matrix_init(int randomize, int interactive)
     }
 
     if (randomize)
+    {
         matrix_random_fill(mat);
-    matrix_print(mat);
-    if (interactive)
-        matrix_interactive_fill(mat);
+    }
 
+    matrix_print(mat);
+
+    if (interactive)
+    {
+        matrix_interactive_fill(mat);
+    }
+
+    // User input will not be valid anymore
     x = -1;
     y = -1;
 
@@ -89,29 +107,22 @@ void matrix_print(struct matrix *mat)
         return;
 
     init_size(mat);
-    clear();
 
-    init_pair(1, COLOR_BLACK, COLOR_YELLOW);
-    init_pair(2, COLOR_BLACK, COLOR_CYAN);
-
-    for (int i = 0; i < mat->h; i++)
+    for (int i = 0; i < mat->h; i += 2)
     {
         for (int j = 0; j < mat->w; j++)
         {
-            if (mat->m[i * mat->w + j] == dead)
-                printw("%s", i == x && j == y ? "--" : "  ");
-            else
-            {
-                int color = i == x && j == y ? 2 : 1;
-                attron(COLOR_PAIR(color));
-                printw("  ");
-                attroff(COLOR_PAIR(color));
-            }
-        }
+            char up = mat->m[i * mat->w + j];
+            char down = mat->m[(i + 1) * mat->w + j];
 
-        printw("\n");
+            const char *back = GET_COLOR(down);
+            const char *fore = GET_COLOR(up);
+
+            printf("%s%s%s%s▀", BACKGROUND, back, FOREGROUND, fore);
+        }
     }
-    refresh();
+
+    fflush(stdout);
 }
 
 void matrix_random_fill(struct matrix *mat)
@@ -140,6 +151,11 @@ void matrix_destroy(struct matrix *mat)
     free(mat);
 }
 
+void matrix_interactive_fill(struct matrix *mat)
+{
+    (void)mat;
+}
+/*
 void matrix_interactive_fill(struct matrix *mat)
 {
     cbreak(); // Immediate read
@@ -191,3 +207,4 @@ void matrix_interactive_fill(struct matrix *mat)
         matrix_print(mat);
     }
 }
+*/

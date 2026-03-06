@@ -14,11 +14,15 @@ struct matrix
     char *m;
 };
 
-#define C_RED "\033[0;31m"
-#define C_BLUE "\033[0;34m"
-#define C_CYAN "\033[0;36m"
-#define C_YELLOW "\033[1;33m"
+// \x1b[38;2;r;g;b;m
+#define C_RED "209;17;73;m"
+#define C_CYAN "26;143227;m"
+#define C_YELLOW "230;194;41;m"
+#define C_BLACK "81;52;77;m"
 #define C_END "\033[m"
+
+#define FOREGROUND "\x1b[38;2;"
+#define BACKGROUND "\x1b[48;2;"
 
 void init_size(struct matrix *mat);
 
